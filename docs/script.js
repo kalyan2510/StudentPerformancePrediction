@@ -6,9 +6,37 @@
 (function () {
   "use strict";
 
-  const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+  /* ------------------------------------------------------------------------
+     Backend API configuration
+     ------------------------------------------------------------------------
+     docs/config.js defines window.SPP_CONFIG.API_BASE_URL.
+
+     - Empty value + localhost  -> same origin (FastAPI serves docs/).
+     - Empty value + file://    -> http://127.0.0.1:8000 for quick local tests.
+     - Empty value + GitHub Pages -> static preview only: we show a friendly
+       message because GitHub Pages cannot run Python.
+     - Any value                -> that deployed backend URL is used.
+     ------------------------------------------------------------------------ */
+  const CONFIG = Object.assign({ API_BASE_URL: "" }, window.SPP_CONFIG || {});
+  const LOCAL_API_URL = "http://127.0.0.1:8000";
   const TOKEN_KEY = "spp_token";
   const USER_KEY = "spp_user";
+
+  function normalizeBaseUrl(value) {
+    return String(value || "").trim().replace(/\/+$/, "");
+  }
+
+  const CONFIGURED_API_BASE = normalizeBaseUrl(CONFIG.API_BASE_URL);
+  const IS_FILE_PAGE = window.location.protocol === "file:";
+  const IS_LOCAL_HOST = ["localhost", "127.0.0.1", "::1", "[::1]"].indexOf(
+    window.location.hostname
+  ) !== -1;
+  const API_BASE = CONFIGURED_API_BASE || (IS_FILE_PAGE ? LOCAL_API_URL : "");
+  const API_CONFIGURED = Boolean(CONFIGURED_API_BASE) || IS_FILE_PAGE || IS_LOCAL_HOST;
+
+  function apiBaseLabel() {
+    return API_BASE || window.location.origin;
+  }
 
   /* ------------------------------------------------------------------------
      Icons (inline SVG, no external icon library needed)
@@ -145,6 +173,13 @@
      API client
      ------------------------------------------------------------------------ */
   async function api(path, options) {
+    if (!API_CONFIGURED) {
+      throw new Error(
+        "The Python backend is not connected yet. GitHub Pages cannot run Python. " +
+          "Set API_BASE_URL in docs/config.js to your deployed backend URL, then reload."
+      );
+    }
+
     const settings = options || {};
     const headers = Object.assign({}, settings.headers || {});
     const request = {
@@ -165,7 +200,9 @@
       response = await fetch(API_BASE + path, request);
     } catch (networkError) {
       throw new Error(
-        "Cannot reach the server. Make sure the FastAPI backend is running at http://127.0.0.1:8000."
+        "Cannot reach the backend at " +
+          apiBaseLabel() +
+          ". Check that the FastAPI server is running and that API_BASE_URL in docs/config.js is correct."
       );
     }
 
@@ -202,13 +239,22 @@
   }
 
   async function downloadFile(path, fallbackName) {
+    if (!API_CONFIGURED) {
+      throw new Error(
+        "The report needs the Python backend, which is not connected yet. " +
+          "Set API_BASE_URL in docs/config.js to your deployed backend URL."
+      );
+    }
+
     let response;
     try {
       response = await fetch(API_BASE + path, {
         headers: Auth.token() ? { Authorization: "Bearer " + Auth.token() } : {},
       });
     } catch (error) {
-      throw new Error("Cannot reach the server to download the report.");
+      throw new Error(
+        "Cannot reach the backend at " + apiBaseLabel() + " to download the report."
+      );
     }
 
     if (response.status === 401) {
@@ -406,6 +452,26 @@
     const percent = max === min ? 0 : ((value - min) / (max - min)) * 100;
     input.style.background =
       "linear-gradient(90deg, var(--blue-500) " + percent + "%, #e2e8f0 " + percent + "%)";
+  }
+
+  /* ------------------------------------------------------------------------
+     Friendly "backend not connected" notice for static hosting
+     ------------------------------------------------------------------------ */
+  function showBackendNotice() {
+    if (API_CONFIGURED || document.querySelector(".backend-notice")) return;
+
+    const notice = document.createElement("div");
+    notice.className = "backend-notice";
+    notice.setAttribute("role", "status");
+    notice.innerHTML =
+      "<div><strong>Static preview mode</strong>" +
+      "<span>This site is hosted on GitHub Pages, which cannot run Python. " +
+      "Login, charts, student management and predictions need the FastAPI backend. " +
+      "Deploy the backend, then set <code>API_BASE_URL</code> in " +
+      "<code>docs/config.js</code> to its public URL.</span></div>" +
+      '<button type="button" aria-label="Dismiss message">&times;</button>';
+    notice.querySelector("button").addEventListener("click", () => notice.remove());
+    document.body.appendChild(notice);
   }
 
   /* ------------------------------------------------------------------------
@@ -628,146 +694,16 @@
   }
 
   /* ------------------------------------------------------------------------
-     Login page
-     ------------------------------------------------------------------------ */
-  function initLoginPage() {
-    if (Auth.token() && Auth.user()) {
-      window.location.replace("dashboard.html");
-      return;
-    }
-
-    const form = document.getElementById("loginForm");
-    const roleInput = document.getElementById("loginRole");
-    const alertBox = document.getElementById("loginAlert");
-    const submitButton = document.getElementById("loginBtn");
-    const usernameInput = document.getElementById("username");
-    const passwordInput = document.getElementById("password");
-    const rememberInput = document.getElementById("remember");
-
-    const showAlert = (message, type) => {
-      if (!alertBox) return;
-      alertBox.className = "alert alert-" + (type || "error");
-      alertBox.innerHTML = icon(type === "info" ? "info" : "alert", 17) + "<span>" + escapeHtml(message) + "</span>";
-      alertBox.classList.remove("hidden");
-    };
-    const hideAlert = () => {
-      if (alertBox) alertBox.classList.add("hidden");
-    };
-
-    document.querySelectorAll(".role-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".role-tab").forEach((item) => item.classList.remove("active"));
-        tab.classList.add("active");
-        if (roleInput) roleInput.value = tab.dataset.role;
-        hideAlert();
-        if (usernameInput) usernameInput.focus();
-      });
-    });
-
-    document.querySelectorAll(".demo-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        if (usernameInput) usernameInput.value = chip.dataset.user;
-        if (passwordInput) passwordInput.value = chip.dataset.pass;
-        const role = chip.dataset.role;
-        if (roleInput) roleInput.value = role;
-        document.querySelectorAll(".role-tab").forEach((tab) => {
-          tab.classList.toggle("active", tab.dataset.role === role);
-        });
-        hideAlert();
-        if (passwordInput) passwordInput.focus();
-      });
-    });
-
-    const toggle = document.getElementById("togglePassword");
-    if (toggle) {
-      toggle.addEventListener("click", () => {
-        const showing = passwordInput.type === "text";
-        passwordInput.type = showing ? "password" : "text";
-        toggle.innerHTML = icon(showing ? "eye" : "eyeOff", 17);
-      });
-    }
-
-    [usernameInput, passwordInput].forEach((input) => {
-      if (!input) return;
-      input.addEventListener("input", () => {
-        input.closest(".field").classList.remove("invalid");
-        hideAlert();
-      });
-    });
-
-    if (form) {
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        hideAlert();
-
-        const username = usernameInput.value.trim();
-        const password = passwordInput.value;
-        if (!username || !password) {
-          usernameInput.closest(".field").classList.toggle("invalid", !username);
-          passwordInput.closest(".field").classList.toggle("invalid", !password);
-          showAlert("Please enter both your username and password.");
-          if (!username) usernameInput.focus();
-          else passwordInput.focus();
-          return;
-        }
-        usernameInput.closest(".field").classList.remove("invalid");
-        passwordInput.closest(".field").classList.remove("invalid");
-
-        setLoading(submitButton, true, "Signing in...");
-        try {
-          const response = await api("/api/auth/login", {
-            method: "POST",
-            body: {
-              username: username,
-              password: password,
-              role: roleInput ? roleInput.value : undefined,
-            },
-          });
-          Auth.save(response.access_token, response.user, !!(rememberInput && rememberInput.checked));
-          setLoading(submitButton, false);
-          window.location.replace("dashboard.html");
-        } catch (error) {
-          setLoading(submitButton, false);
-          showAlert(error.message);
-        }
-      });
-    }
-
-    const expired = new URLSearchParams(window.location.search).get("expired");
-    if (expired) {
-      showAlert("Your session has expired. Please sign in again.", "info");
-    }
-
-    // Show real model metrics on the marketing panel.
-    fetch(API_BASE + "/api/model/info")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((info) => {
-        if (!info || !info.ready) return;
-        const r2 = document.getElementById("brandR2");
-        const rows = document.getElementById("brandRows");
-        if (r2 && info.metrics && info.metrics.r2 !== undefined) {
-          r2.textContent = Number(info.metrics.r2).toFixed(2);
-        }
-        if (rows && info.dataset_rows) {
-          rows.textContent = Number(info.dataset_rows).toLocaleString("en-IN");
-        }
-      })
-      .catch(() => {
-        /* metrics are decorative; ignore network errors */
-      });
-  }
-
-  /* ------------------------------------------------------------------------
      Boot
      ------------------------------------------------------------------------ */
   hydrateIcons(document);
-  if (document.getElementById("loginForm")) {
-    initLoginPage();
-  }
+  showBackendNotice();
 
   window.SPP = {
     API_BASE,
+    API_CONFIGURED,
     api,
+    showBackendNotice,
     Auth,
     icon,
     hydrateIcons,

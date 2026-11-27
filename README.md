@@ -8,7 +8,7 @@ Built with **HTML5 + CSS3 + vanilla JavaScript** on the frontend and **Python + 
 Scikit-learn + Pandas + NumPy + SQLite** on the backend. No Django, Flask, React, Angular,
 PHP or Node.js is used.
 
-![Login page](docs/login.png)
+![Login page](docs/assets/images/login.png)
 
 ---
 
@@ -31,6 +31,7 @@ PHP or Node.js is used.
 15. [Retraining and resetting data](#15-retraining-and-resetting-data)
 16. [Limitations and disclaimer](#16-limitations-and-disclaimer)
 17. [How to explain this project in a viva](#17-how-to-explain-this-project-in-a-viva)
+18. [Deploying to GitHub Pages + hosting the backend](#18-deploying-to-github-pages--hosting-the-backend)
 
 ---
 
@@ -74,13 +75,13 @@ Every prediction returns:
 ## 2. Screenshots
 
 ### Admin dashboard
-![Admin dashboard](docs/dashboard.png)
+![Admin dashboard](docs/assets/images/dashboard.png)
 
 ### Student management
-![Student management](docs/students.png)
+![Student management](docs/assets/images/students.png)
 
 ### Prediction page (student view)
-![Prediction page](docs/prediction.png)
+![Prediction page](docs/assets/images/prediction.png)
 
 ---
 
@@ -89,7 +90,7 @@ Every prediction returns:
 | Layer | Technology |
 |---|---|
 | Frontend | HTML5, CSS3, vanilla JavaScript (ES6) |
-| Charts | Chart.js 4 (bundled locally in `frontend/js/vendor/`) |
+| Charts | Chart.js 4 (bundled locally in `docs/assets/vendor/`) |
 | Icons | Inline SVG icon set (no external icon CDN needed) |
 | Fonts | Inter (Google Fonts, with system font fallback) |
 | Backend API | Python 3.10+ with FastAPI |
@@ -97,7 +98,7 @@ Every prediction returns:
 | Machine learning | Scikit-learn, Pandas, NumPy, Joblib |
 | Database | SQLite (built into Python) |
 | Authentication | PBKDF2 password hashing + HMAC-signed bearer tokens (HTTP Basic also accepted) |
-| Frontend hosting | FastAPI serves the `frontend/` folder and the JSON API from the same origin |
+| Frontend hosting | GitHub Pages (static `docs/` folder), or FastAPI serving the same `docs/` folder locally |
 
 ---
 
@@ -105,7 +106,7 @@ Every prediction returns:
 
 ```
 StudentPerformancePrediction/
-├── backend/
+├── backend/                     # Python + FastAPI + Scikit-learn (NOT published by GitHub Pages)
 │   ├── main.py                  # FastAPI app: auth, students, predictions, dashboard, CSV, static files
 │   ├── model.py                 # Loads the trained model and creates predictions + suggestions
 │   ├── train_model.py           # Generates the dataset and trains/compares regression models
@@ -118,28 +119,43 @@ StudentPerformancePrediction/
 │   └── models/                  # Created by training
 │       ├── model.joblib         # Saved Scikit-learn model bundle
 │       └── metadata.json        # Metrics and training information
-├── frontend/
-│   ├── index.html               # Splash / smart redirect
+├── docs/                        # GitHub Pages publishing folder (static website)
+│   ├── index.html               # Homepage / splash with smart redirect
 │   ├── login.html               # Login page with Admin and Student roles
 │   ├── dashboard.html           # Stats cards + Chart.js charts
 │   ├── student.html             # Student table with search, add, edit, delete
 │   ├── prediction.html          # Prediction form, result panel and history
-│   ├── css/
-│   │   └── style.css            # Full blue-and-white responsive theme
-│   └── js/
-│       ├── script.js            # Shared API client, auth, layout, toasts, login
-│       ├── dashboard.js         # Dashboard data + charts
-│       ├── students.js          # Student CRUD and filters
-│       ├── prediction.js        # Prediction form, result and history
+│   ├── .nojekyll                # Tells GitHub Pages to serve files as-is (no Jekyll build)
+│   ├── config.js                # The only file to edit: deployed backend API URL
+│   ├── login.js                 # Login form, role tabs and demo account chips
+│   ├── script.js                # Shared API client, auth, layout, toasts, helpers
+│   ├── dashboard.js             # Dashboard data + charts
+│   ├── students.js              # Student CRUD and filters
+│   ├── prediction.js            # Prediction form, result and history
+│   ├── style.css                # Full blue-and-white responsive theme
+│   └── assets/
+│       ├── images/              # README screenshots and future images
+│       │   ├── dashboard.png
+│       │   ├── login.png
+│       │   ├── prediction.png
+│       │   └── students.png
 │       └── vendor/
-│           └── chart.umd.min.js # Chart.js (local copy, works offline)
-├── docs/                        # README screenshots
+│           └── chart.umd.min.js # Chart.js local copy (works offline)
 ├── README.md
 └── .gitignore
 ```
 
+All frontend files are **directly inside `docs/`** (no `css/` or `js/`
+subfolders), so the same folder works as the GitHub Pages publishing folder
+and as the folder served by FastAPI locally.
+
 The SQLite database (`backend/student_prediction.db`) and the secret key
-(`backend/.secret_key`) are created automatically on the first run.
+(`backend/.secret_key`) are created automatically on the first run and are
+excluded by `.gitignore`.
+
+> The old `frontend/` folder was removed after the `docs/` version passed
+> testing. It is still available in the Git history if you ever need it:
+> `git log -- frontend` and `git checkout <commit> -- frontend`.
 
 ---
 
@@ -265,7 +281,16 @@ Now open **http://127.0.0.1:8000** in your browser.
 - Login page: <http://127.0.0.1:8000/login.html>
 - Interactive API docs (Swagger UI): <http://127.0.0.1:8000/docs>
 
+> The `docs/` **folder** is your website. The `/docs` **URL** above is FastAPI's
+> Swagger UI. They are different things that happen to share a name.
+
 Stop the server with **Ctrl + C**.
+
+FastAPI now serves the website from the **`docs/`** folder (the same folder
+GitHub Pages will publish). Locally, the page and the API share the same
+address, so `docs/config.js` can stay empty. Do **not** put
+`http://127.0.0.1:8000` into `config.js` for production - section 18 explains
+how to connect a deployed backend.
 
 ### Running it again later
 
@@ -519,6 +544,28 @@ Optional environment variables (set them before starting the server):
 | `SPP_SECRET_KEY` | generated file | Override the token-signing secret |
 | `SPP_DB_PATH` | `backend/student_prediction.db` | Use a different SQLite file |
 
+### Frontend API URL (`docs/config.js`)
+
+The static website does not contain the Python model. It calls the API using
+the value in `docs/config.js`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `API_BASE_URL` | `""` (empty) | Address of the FastAPI backend, without a trailing slash |
+
+The frontend chooses sensibly when the value is empty:
+
+| Where the page is opened | API address used |
+|---|---|
+| `http://127.0.0.1:8000` (FastAPI serving `docs/`) | Same origin, `http://127.0.0.1:8000` |
+| HTML opened directly from disk (`file://`) | `http://127.0.0.1:8000` |
+| GitHub Pages (`https://user.github.io/...`) | No backend - a friendly "not connected" message is shown |
+| Any URL set in `config.js` | That URL (production backend) |
+
+This means you never hard-code `localhost` for production. See
+[section 18](#18-deploying-to-github-pages--hosting-the-backend) for the full
+deployment walkthrough.
+
 Run on a different port if 8000 is busy:
 
 ```powershell
@@ -572,7 +619,7 @@ predictions are generated. Deleting the DB and restarting recreates the demo dat
 
 **Charts do not appear**
 Chart.js is bundled locally, so no internet is required. Check the browser console and make
-sure `frontend/js/vendor/chart.umd.min.js` exists.
+sure `docs/assets/vendor/chart.umd.min.js` exists.
 
 **Database is locked**
 Close any other Python processes or DB browser tools using the same SQLite file, then retry.
@@ -667,6 +714,150 @@ server-side ownership checks for student data, parameterised SQL and input valid
 Train on real institutional data, add more features (backlogs, subject-wise marks,
 socio-economic factors), compare XGBoost, add per-prediction explanations (SHAP), and
 deploy with HTTPS and a production database.
+
+---
+
+## 18. Deploying to GitHub Pages + hosting the backend
+
+This is the part beginners most often get wrong, so read it carefully.
+
+### 18.1 The one rule to remember
+
+> **GitHub Pages can host HTML, CSS and JavaScript. It cannot run Python,
+> FastAPI, Scikit-learn or SQLite.**
+
+That means the project is deployed in **two pieces**:
+
+| Piece | Where it runs | What it does |
+|---|---|---|
+| `docs/` website | GitHub Pages (free static hosting) | Shows the pages, forms, charts and UI |
+| `backend/` API | A Python host such as Render, Railway, Fly.io or PythonAnywhere | Runs the model, login and database |
+
+The website talks to the API through the URL in `docs/config.js`.
+
+```
+Browser  ->  GitHub Pages (docs/)  ->  fetch()  ->  Deployed FastAPI backend
+```
+
+If the backend URL is not configured, the website still loads and shows a
+friendly "Static preview mode" message instead of crashing.
+
+### 18.2 Publish the frontend on GitHub Pages
+
+1. Make sure your changes are committed and pushed to the `main` branch (see
+   the Git commands at the end of this README).
+2. Open your repository on GitHub:
+   `https://github.com/<your-username>/StudentPerformancePrediction`
+3. Click **Settings** (top menu of the repository).
+4. In the left sidebar click **Pages**.
+5. Under **Build and deployment**:
+   - **Source:** `Deploy from a branch`
+   - **Branch:** `main`
+   - **Folder:** `/docs`
+6. Click **Save**.
+7. Wait 1-2 minutes. GitHub shows the live address:
+   `https://<your-username>.github.io/StudentPerformancePrediction/`
+
+Your homepage is `docs/index.html`, so the URL above opens it automatically.
+All CSS, JavaScript and image links are **relative**, which is why they keep
+working under the `/StudentPerformancePrediction/` sub-path.
+
+> If you see a 404, check that the publishing folder is exactly `/docs`
+> (not `/docs/docs`) and that `docs/index.html` exists on the `main` branch.
+
+### 18.3 Deploy the Python backend
+
+You can use any Python host. The important settings are always the same:
+
+| Setting | Value |
+|---|---|
+| Root / working directory | `backend` |
+| Install command | `pip install -r requirements.txt` |
+| Start command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Health check | `/api/health` |
+
+#### Example with Render (free tier is enough for a demo)
+
+1. Create an account at <https://render.com> and connect your GitHub account.
+2. Click **New +** -> **Web Service** and choose this repository.
+3. Fill in:
+   - **Name:** `student-performance-api`
+   - **Root Directory:** `backend`
+   - **Runtime:** Python 3
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+4. Add an environment variable:
+   - `SPP_SECRET_KEY` = a long random string (for example 50+ characters)
+5. Click **Create Web Service** and wait for the build.
+6. Open `https://<your-service>.onrender.com/api/health`. You should see
+   JSON containing `"status": "ok"`.
+7. Copy the base URL, for example
+   `https://student-performance-api.onrender.com` (no trailing slash).
+
+**About the SQLite database on free hosts:** free instances usually have an
+ephemeral disk, so `student_prediction.db` may be recreated when the service
+restarts. That is fine for a college demo. For permanent data, attach a
+persistent disk or move to a hosted database. The project creates tables and
+demo data automatically on startup.
+
+The backend already allows cross-origin requests (`CORS allow_origins=["*"]`),
+so GitHub Pages can call it. Tighten that list before a real production launch.
+
+### 18.4 Connect the website to the deployed backend
+
+1. Open `docs/config.js`.
+2. Change this line:
+
+   ```js
+   API_BASE_URL: "",
+   ```
+
+   to your backend URL:
+
+   ```js
+   API_BASE_URL: "https://student-performance-api.onrender.com",
+   ```
+
+3. Save, commit and push:
+
+   ```powershell
+   git add docs/config.js
+   git commit -m "Connect frontend to deployed backend"
+   git push origin main
+   ```
+
+4. Wait for GitHub Pages to redeploy (usually 1-2 minutes), then hard-refresh
+   the site with **Ctrl + F5**.
+
+Now the GitHub Pages login page can reach the API. Test with the demo
+accounts, then change the demo passwords before making the project public.
+
+### 18.5 Deployment checklist
+
+- [ ] `docs/index.html` exists and is the homepage.
+- [ ] `docs/style.css`, `docs/script.js`, `docs/login.js` and the page scripts
+      are directly inside `docs/`.
+- [ ] `docs/assets/vendor/chart.umd.min.js` loads (charts appear).
+- [ ] All navigation links use relative names such as `dashboard.html`.
+- [ ] GitHub Pages source is **main** + **/docs**.
+- [ ] Backend `/api/health` returns `"status": "ok"`.
+- [ ] `docs/config.js` contains the deployed HTTPS backend URL.
+- [ ] Login works from the GitHub Pages address.
+- [ ] Dashboard, student management, predictions and CSV download work.
+- [ ] No `.env`, `venv/`, `*.pyc` or `backend/.secret_key` is committed.
+
+### 18.6 Common deployment problems
+
+| Symptom | Cause and fix |
+|---|---|
+| Page loads but CSS/JS missing (404) | Publishing folder is wrong. Set it to `/docs`, and confirm the files are directly inside `docs/`. |
+| "Static preview mode" banner | `API_BASE_URL` is still empty. Set it to the deployed backend URL in `docs/config.js`. |
+| "Cannot reach the backend" | Backend is asleep, crashed, or the URL is wrong. Open `/api/health` in a browser. Free Render services sleep after inactivity, so the first request can take ~30 seconds. |
+| Login fails with a CORS error | The backend must allow your Pages origin. This project uses `allow_origins=["*"]`; if you changed it, add `https://<your-username>.github.io`. |
+| Browser blocks the API (mixed content) | The Pages site is HTTPS, so the backend must also use HTTPS. Use the `https://` URL, not `http://`. |
+| Backend 404 on every API call | The start command must run from `backend/`, and the path must include `/api/...`. |
+| Database resets after a restart | Free hosting uses ephemeral storage. Attach a persistent disk or use a managed database. |
+| Charts do not appear | Check that `docs/assets/vendor/chart.umd.min.js` exists and loads without a 404. |
 
 ---
 

@@ -1,0 +1,103 @@
+{
+  "algorithm": "Linear Regression",
+  "features": [
+    "previous_marks",
+    "internal_marks",
+    "attendance",
+    "assignment_score",
+    "study_hours"
+  ],
+  "target": "final_exam_marks",
+  "version": "1.0.0",
+  "trained_at": "2026-11-27T08:37:24+00:00",
+  "dataset_rows": 600,
+  "metrics": {
+    "mae": 3.364,
+    "rmse": 4.187,
+    "r2": 0.9244,
+    "cv_r2": 0.9155
+  },
+  "feature_ranges": {
+    "previous_marks": {
+      "min": 20.0,
+      "max": 100.0,
+      "mean": 60.92
+    },
+    "internal_marks": {
+      "min": 25.0,
+      "max": 100.0,
+      "mean": 63.1
+    },
+    "attendance": {
+      "min": 45.0,
+      "max": 100.0,
+      "mean": 70.96
+    },
+    "assignment_score": {
+      "min": 38.2,
+      "max": 100.0,
+      "mean": 69.59
+    },
+    "study_hours": {
+      "min": 0.5,
+      "max": 9.0,
+      "mean": 3.18
+    }
+  },
+  "grade_scale": [
+    {
+      "grade": "A+",
+      "min": 90
+    },
+    {
+      "grade": "A",
+      "min": 80
+    },
+    {
+      "grade": "B",
+      "min": 70
+    },
+    {
+      "grade": "C",
+      "min": 60
+    },
+    {
+      "grade": "D",
+      "min": 50
+    },
+    {
+      "grade": "E",
+      "min": 40
+    },
+    {
+      "grade": "F",
+      "min": 0
+    }
+  ],
+  "all_candidates": [
+    {
+      "algorithm": "Linear Regression",
+      "mae": 3.364,
+      "rmse": 4.187,
+      "r2": 0.9244
+    },
+    {
+      "algorithm": "Ridge Regression",
+      "mae": 3.365,
+      "rmse": 4.187,
+      "r2": 0.9244
+    },
+    {
+      "algorithm": "Random Forest",
+      "mae": 3.828,
+      "rmse": 4.622,
+      "r2": 0.9079
+    },
+    {
+      "algorithm": "Gradient Boosting",
+      "mae": 3.656,
+      "rmse": 4.583,
+      "r2": 0.9094
+    }
+  ]
+}

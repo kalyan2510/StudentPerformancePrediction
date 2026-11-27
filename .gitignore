@@ -1,12 +1,50 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# Virtual environments (never commit these)
+venv/
+.venv/
+env/
+ENV/
+backend/venv/
+backend/.venv/
+
+# ---------------------------------------------------------------------------
+# Secrets and private credentials (never commit these)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+backend/.secret_key
+backend/.secret
+credentials.json
+secrets.json
+*.pem
+*.key
+
+# ---------------------------------------------------------------------------
 # Local database and generated artefacts
+# ---------------------------------------------------------------------------
 backend/student_prediction.db
 backend/student_prediction.db-journal
 backend/student_prediction.db-wal
 backend/student_prediction.db-shm
-backend/.secret_key
-backend/__pycache__/
-.venv/
-venv/
-__pycache__/
-*.pyc
+
+# ---------------------------------------------------------------------------
+# Editors / operating system
+# ---------------------------------------------------------------------------
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
