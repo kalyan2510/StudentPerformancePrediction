@@ -7,18 +7,18 @@
   "use strict";
 
   /* ------------------------------------------------------------------------
-     Backend API configuration
+     Configuration
      ------------------------------------------------------------------------
-     docs/config.js defines window.SPP_CONFIG.API_BASE_URL.
+     docs/config.js defines window.SPP_CONFIG.
 
-     - Empty value + localhost  -> same origin (FastAPI serves docs/).
-     - Empty value + file://    -> http://127.0.0.1:8000 for quick local tests.
-     - Empty value + GitHub Pages -> static preview only: we show a friendly
-       message because GitHub Pages cannot run Python.
-     - Any value                -> that deployed backend URL is used.
+     DEMO_MODE: true  -> all data comes from docs/demo-data.js and
+                         localStorage. No network requests are made at all.
+     DEMO_MODE: false -> an optional real backend at API_BASE_URL is used.
+
+     The GitHub Pages build runs in demo mode, so there is no Python
+     dependency and no "backend not connected" warning.
      ------------------------------------------------------------------------ */
-  const CONFIG = Object.assign({ API_BASE_URL: "" }, window.SPP_CONFIG || {});
-  const LOCAL_API_URL = "http://127.0.0.1:8000";
+  const CONFIG = Object.assign({ DEMO_MODE: true, API_BASE_URL: "" }, window.SPP_CONFIG || {});
   const TOKEN_KEY = "spp_token";
   const USER_KEY = "spp_user";
 
@@ -26,13 +26,9 @@
     return String(value || "").trim().replace(/\/+$/, "");
   }
 
-  const CONFIGURED_API_BASE = normalizeBaseUrl(CONFIG.API_BASE_URL);
-  const IS_FILE_PAGE = window.location.protocol === "file:";
-  const IS_LOCAL_HOST = ["localhost", "127.0.0.1", "::1", "[::1]"].indexOf(
-    window.location.hostname
-  ) !== -1;
-  const API_BASE = CONFIGURED_API_BASE || (IS_FILE_PAGE ? LOCAL_API_URL : "");
-  const API_CONFIGURED = Boolean(CONFIGURED_API_BASE) || IS_FILE_PAGE || IS_LOCAL_HOST;
+  const DEMO_MODE = CONFIG.DEMO_MODE !== false && Boolean(window.SPP_DEMO);
+  const API_BASE = normalizeBaseUrl(CONFIG.API_BASE_URL);
+  const API_CONFIGURED = !DEMO_MODE && Boolean(API_BASE);
 
   function apiBaseLabel() {
     return API_BASE || window.location.origin;
@@ -173,10 +169,17 @@
      API client
      ------------------------------------------------------------------------ */
   async function api(path, options) {
+    if (DEMO_MODE) {
+      if (!window.SPP_DEMO) {
+        throw new Error("The demo data layer (demo-data.js) could not be loaded.");
+      }
+      return window.SPP_DEMO.request(path, options);
+    }
+
     if (!API_CONFIGURED) {
       throw new Error(
-        "The Python backend is not connected yet. GitHub Pages cannot run Python. " +
-          "Set API_BASE_URL in docs/config.js to your deployed backend URL, then reload."
+        "The optional API is not configured. Set DEMO_MODE to true in docs/config.js " +
+          "to use the frontend-only demo, or set API_BASE_URL to a real backend."
       );
     }
 
@@ -239,10 +242,13 @@
   }
 
   async function downloadFile(path, fallbackName) {
+    if (DEMO_MODE && window.SPP_DEMO) {
+      return window.SPP_DEMO.downloadCsv();
+    }
+
     if (!API_CONFIGURED) {
       throw new Error(
-        "The report needs the Python backend, which is not connected yet. " +
-          "Set API_BASE_URL in docs/config.js to your deployed backend URL."
+        "The CSV report is available in demo mode. Reload the page so demo-data.js can load."
       );
     }
 
@@ -455,20 +461,21 @@
   }
 
   /* ------------------------------------------------------------------------
-     Friendly "backend not connected" notice for static hosting
+     Optional "not configured" notice
+     ------------------------------------------------------------------------
+     Demo mode is fully functional, so no warning is shown. The notice only
+     appears if someone explicitly disables DEMO_MODE without a backend URL.
      ------------------------------------------------------------------------ */
   function showBackendNotice() {
-    if (API_CONFIGURED || document.querySelector(".backend-notice")) return;
+    if (DEMO_MODE || API_CONFIGURED || document.querySelector(".backend-notice")) return;
 
     const notice = document.createElement("div");
     notice.className = "backend-notice";
     notice.setAttribute("role", "status");
     notice.innerHTML =
-      "<div><strong>Static preview mode</strong>" +
-      "<span>This site is hosted on GitHub Pages, which cannot run Python. " +
-      "Login, charts, student management and predictions need the FastAPI backend. " +
-      "Deploy the backend, then set <code>API_BASE_URL</code> in " +
-      "<code>docs/config.js</code> to its public URL.</span></div>" +
+      "<div><strong>Demo mode is switched off</strong>" +
+      "<span>Set <code>DEMO_MODE: true</code> in <code>docs/config.js</code> to run the " +
+      "site entirely in the browser, or set <code>API_BASE_URL</code> to an optional backend.</span></div>" +
       '<button type="button" aria-label="Dismiss message">&times;</button>';
     notice.querySelector("button").addEventListener("click", () => notice.remove());
     document.body.appendChild(notice);
@@ -553,7 +560,7 @@
   const PAGE_META = {
     dashboard: { title: "Dashboard", subtitle: "Performance overview and insights" },
     student: { title: "Student records", subtitle: "Register, search and manage student profiles" },
-    prediction: { title: "Performance prediction", subtitle: "Estimate final exam marks with machine learning" },
+    prediction: { title: "Performance prediction", subtitle: "Estimate final marks with the demo formula" },
   };
 
   function roleLabel(role) {
@@ -587,7 +594,7 @@
       "</ul><div class=\"sidebar-spacer\"></div>" +
       '<div class="sidebar-card"><div class="mini-label">' +
       icon("cpu", 13) +
-      ' Model status</div><strong>Prediction engine ready</strong><p>Scikit-learn &middot; trained locally</p></div>' +
+      ' Demo mode</div><strong>Prediction engine ready</strong><p>JavaScript demo calculation</p></div>' +
       '<div class="sidebar-user"><div class="avatar">' +
       escapeHtml(initials(user.full_name || user.username)) +
       '</div><div class="sidebar-user-text"><strong>' +
@@ -700,6 +707,7 @@
   showBackendNotice();
 
   window.SPP = {
+    DEMO_MODE,
     API_BASE,
     API_CONFIGURED,
     api,

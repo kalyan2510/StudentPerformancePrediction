@@ -2,48 +2,28 @@
    config.js - frontend configuration
    ==========================================================================
 
-   This is the ONLY file you normally need to edit to connect the static
-   frontend to the Python backend.
-
-   HOW IT WORKS
-   ------------
+   DEMO MODE (default)
+   -------------------
    The website in docs/ is plain HTML, CSS and JavaScript. GitHub Pages can
-   only host these static files - it CANNOT run Python, FastAPI or
-   Scikit-learn. The backend must be deployed somewhere else (Render,
-   Railway, Fly.io, PythonAnywhere, a college server, etc.) and this file
-   tells the browser where that backend lives.
+   only host these static files - it cannot run Python, FastAPI or
+   Scikit-learn. This project therefore runs entirely in the browser:
 
-   LOCAL DEVELOPMENT (leave the value empty)
-   -----------------------------------------
-   When you run the FastAPI server locally, it serves this docs/ folder at
-   http://127.0.0.1:8000 . Because the page and the API share the same
-   address, an empty string is correct:
+     - Login, student management and prediction history use localStorage.
+     - Predictions use a transparent JavaScript demo calculation.
+     - Charts use the Chart.js file bundled in docs/assets/vendor/.
+     - No network requests are made to localhost or any Python service.
 
-       API_BASE_URL: ""
+   Everything is powered by docs/demo-data.js. The original Python backend is
+   kept in backend/ for future use, but the GitHub Pages site never calls it.
 
-   GITHUB PAGES / PRODUCTION
-   -------------------------
-   After you deploy the backend, put its public URL here, with NO trailing
-   slash. For example:
-
-       API_BASE_URL: "https://student-performance-api.onrender.com"
-
-   Then commit and push this file. Reload the GitHub Pages site and the
-   login, dashboard, student management and prediction pages will talk to
-   your deployed backend.
-
-   IMPORTANT
-   ---------
-   - Never put a secret key, password or API token in this file. Everything
-     in docs/ is public.
-   - If the URL is empty and the site is opened from GitHub Pages, the
-     frontend shows a friendly "backend not connected" message instead of
-     crashing.
-   - Opening the HTML files directly from disk (file://) automatically uses
-     http://127.0.0.1:8000 for local testing.
+   API_BASE_URL
+   ------------
+   Leave this empty. It is only kept so an optional future deployment could
+   point at a real API. With DEMO_MODE: true the value is ignored and no
+   fetch() requests are made.
    ========================================================================== */
 
 window.SPP_CONFIG = {
-  /* Example: "https://your-backend-name.onrender.com" */
+  DEMO_MODE: true,
   API_BASE_URL: "",
 };

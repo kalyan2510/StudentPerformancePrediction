@@ -9,7 +9,7 @@
   const SPP = window.SPP;
   if (!SPP) return;
 
-  const { Auth, api, icon, escapeHtml, setLoading, API_BASE, API_CONFIGURED } = SPP;
+  const { Auth, api, icon, escapeHtml, setLoading } = SPP;
 
   // Already signed in? Go straight to the dashboard.
   if (Auth.token() && Auth.user()) {
@@ -118,42 +118,28 @@
   const expired = new URLSearchParams(window.location.search).get("expired");
   if (expired) {
     showAlert("Your session has expired. Please sign in again.", "info");
-  } else if (!API_CONFIGURED) {
+  } else {
     showAlert(
-      "Static preview: the Python API is not connected yet. GitHub Pages cannot run Python - " +
-        "set API_BASE_URL in docs/config.js to your deployed backend URL.",
+      "Demo mode: sign in with one of the demo accounts below. " +
+        "All records are stored only in this browser.",
       "info"
     );
-  } else {
-    // Friendly message if the backend is offline, instead of failing silently.
-    fetch(API_BASE + "/api/health")
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("offline"))))
-      .catch(() => {
-        showAlert(
-          "The backend API is not reachable right now. Start the FastAPI server locally " +
-            "or check API_BASE_URL in docs/config.js.",
-          "info"
-        );
-      });
   }
 
-  // Show real model metrics on the marketing panel.
-  if (API_CONFIGURED) {
-    fetch(API_BASE + "/api/model/info")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((info) => {
-        if (!info || !info.ready) return;
-        const r2 = document.getElementById("brandR2");
-        const rows = document.getElementById("brandRows");
-        if (r2 && info.metrics && info.metrics.r2 !== undefined) {
-          r2.textContent = Number(info.metrics.r2).toFixed(2);
-        }
-        if (rows && info.dataset_rows) {
-          rows.textContent = Number(info.dataset_rows).toLocaleString("en-IN");
-        }
-      })
-      .catch(() => {
-        /* metrics are decorative; ignore network errors */
-      });
-  }
+  // Show the demo engine details on the marketing panel.
+  api("/api/model/info")
+    .then((info) => {
+      if (!info || !info.ready) return;
+      const r2 = document.getElementById("brandR2");
+      const rows = document.getElementById("brandRows");
+      if (r2 && info.metrics && info.metrics.r2 !== undefined) {
+        r2.textContent = Number(info.metrics.r2).toFixed(2);
+      }
+      if (rows && info.dataset_rows) {
+        rows.textContent = Number(info.dataset_rows).toLocaleString("en-IN");
+      }
+    })
+    .catch(() => {
+      /* metrics are decorative; ignore errors */
+    });
 })();

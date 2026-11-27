@@ -22,7 +22,7 @@
   if (welcomeSubtitle) {
     welcomeSubtitle.textContent = isAdmin
       ? "Here is how student performance is looking today."
-      : "Your personal performance snapshot, powered by the prediction model.";
+      : "Your personal performance snapshot, powered by the demo calculation.";
   }
 
   const charts = {};

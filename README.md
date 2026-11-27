@@ -1,14 +1,32 @@
 # Student Performance Prediction System
 
-A complete Final Year College Project that predicts a student's **final exam marks** using
-a real Scikit-learn regression model, and presents the result in a modern, responsive
-admin dashboard.
+A Final Year College Project with a modern, responsive student performance dashboard.
 
-Built with **HTML5 + CSS3 + vanilla JavaScript** on the frontend and **Python + FastAPI +
-Scikit-learn + Pandas + NumPy + SQLite** on the backend. No Django, Flask, React, Angular,
-PHP or Node.js is used.
+**The GitHub Pages site now runs completely in the browser (DEMO MODE).** It needs no
+Python backend, no external hosting and no API calls. Login, student records, prediction
+history and charts all work from the `docs/` folder using localStorage and a bundled
+Chart.js file. Predicted marks come from a **transparent JavaScript demo calculation**,
+not from machine learning.
+
+The original **Python + FastAPI + Scikit-learn + SQLite** backend is preserved in
+`backend/` for future use, but the published site never calls it.
 
 ![Login page](docs/assets/images/login.png)
+
+---
+
+## GitHub Pages demo (default)
+
+1. Set GitHub Pages to publish the **`main` branch / `/docs` folder**.
+2. Open the published URL and sign in with `admin / admin123` or `student / student123`.
+3. Students can be added, edited and deleted; predictions and charts update immediately.
+
+Everything is saved in the browser's localStorage (key `spp_demo_store_v1`). To reset the
+sample data, clear the site's storage or remove that key.
+
+> The numbers shown on the prediction page are **demo estimates**. The weights used by the
+> JavaScript calculation are documented in `docs/demo-data.js`; no model is trained or
+> loaded at runtime.
 
 ---
 
@@ -31,7 +49,7 @@ PHP or Node.js is used.
 15. [Retraining and resetting data](#15-retraining-and-resetting-data)
 16. [Limitations and disclaimer](#16-limitations-and-disclaimer)
 17. [How to explain this project in a viva](#17-how-to-explain-this-project-in-a-viva)
-18. [Deploying to GitHub Pages + hosting the backend](#18-deploying-to-github-pages--hosting-the-backend)
+18. [Optional Python backend (not needed for GitHub Pages)](#18-optional-python-backend-not-needed-for-github-pages)
 
 ---
 
@@ -66,9 +84,10 @@ Every prediction returns:
 | Improvement suggestions | Rule-based advice generated from the submitted inputs |
 | Model metadata | Algorithm, version and typical error |
 
-> Predictions are clearly labelled as **machine learning estimates**, not official results.
-> All predictions are produced by the Python model. The JavaScript never calculates a
-> predicted mark on its own.
+> On GitHub Pages, predictions are clearly labelled as **demo estimates**, not official
+> results and not machine learning. The JavaScript calculation is fully transparent and
+> documented in `docs/demo-data.js`. The optional Python backend in `backend/` is not used
+> by the published site.
 
 ---
 
@@ -546,25 +565,17 @@ Optional environment variables (set them before starting the server):
 
 ### Frontend API URL (`docs/config.js`)
 
-The static website does not contain the Python model. It calls the API using
-the value in `docs/config.js`:
+`docs/config.js` controls the mode:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `API_BASE_URL` | `""` (empty) | Address of the FastAPI backend, without a trailing slash |
+| `DEMO_MODE` | `true` | Run entirely in the browser using `docs/demo-data.js` and localStorage |
+| `API_BASE_URL` | `""` (empty) | Optional backend address; ignored while `DEMO_MODE` is `true` |
 
-The frontend chooses sensibly when the value is empty:
-
-| Where the page is opened | API address used |
-|---|---|
-| `http://127.0.0.1:8000` (FastAPI serving `docs/`) | Same origin, `http://127.0.0.1:8000` |
-| HTML opened directly from disk (`file://`) | `http://127.0.0.1:8000` |
-| GitHub Pages (`https://user.github.io/...`) | No backend - a friendly "not connected" message is shown |
-| Any URL set in `config.js` | That URL (production backend) |
-
-This means you never hard-code `localhost` for production. See
-[section 18](#18-deploying-to-github-pages--hosting-the-backend) for the full
-deployment walkthrough.
+With the defaults, no `fetch()` calls are made at all - not even to localhost.
+The frontend works from GitHub Pages and directly from disk. See
+[section 18](#18-optional-python-backend-not-needed-for-github-pages) for the optional
+Python backend.
 
 Run on a different port if 8000 is busy:
 
@@ -717,30 +728,33 @@ deploy with HTTPS and a production database.
 
 ---
 
-## 18. Deploying to GitHub Pages + hosting the backend
+## 18. Optional Python backend (not needed for GitHub Pages)
 
-This is the part beginners most often get wrong, so read it carefully.
+This section is only for extending the project later. The default GitHub Pages
+build is fully functional in demo mode.
 
 ### 18.1 The one rule to remember
 
 > **GitHub Pages can host HTML, CSS and JavaScript. It cannot run Python,
 > FastAPI, Scikit-learn or SQLite.**
 
-That means the project is deployed in **two pieces**:
+The published site therefore uses demo mode. If you later want real Python
+predictions, deploy the project in two pieces:
 
 | Piece | Where it runs | What it does |
 |---|---|---|
-| `docs/` website | GitHub Pages (free static hosting) | Shows the pages, forms, charts and UI |
-| `backend/` API | A Python host such as Render, Railway, Fly.io or PythonAnywhere | Runs the model, login and database |
+| `docs/` website | GitHub Pages (free static hosting) | Pages, forms, charts and UI |
+| `backend/` API | A Python host such as Render, Railway, Fly.io or PythonAnywhere | Model, login and database |
 
-The website talks to the API through the URL in `docs/config.js`.
+The website would talk to the API through `API_BASE_URL` in `docs/config.js`
+after setting `DEMO_MODE: false`.
 
 ```
 Browser  ->  GitHub Pages (docs/)  ->  fetch()  ->  Deployed FastAPI backend
 ```
 
-If the backend URL is not configured, the website still loads and shows a
-friendly "Static preview mode" message instead of crashing.
+With the defaults (`DEMO_MODE: true`), that arrow does not exist - everything
+runs in the browser.
 
 ### 18.2 Publish the frontend on GitHub Pages
 
@@ -806,15 +820,10 @@ so GitHub Pages can call it. Tighten that list before a real production launch.
 ### 18.4 Connect the website to the deployed backend
 
 1. Open `docs/config.js`.
-2. Change this line:
+2. Set `DEMO_MODE: false` and change the URL:
 
    ```js
-   API_BASE_URL: "",
-   ```
-
-   to your backend URL:
-
-   ```js
+   DEMO_MODE: false,
    API_BASE_URL: "https://student-performance-api.onrender.com",
    ```
 
@@ -835,14 +844,13 @@ accounts, then change the demo passwords before making the project public.
 ### 18.5 Deployment checklist
 
 - [ ] `docs/index.html` exists and is the homepage.
-- [ ] `docs/style.css`, `docs/script.js`, `docs/login.js` and the page scripts
-      are directly inside `docs/`.
+- [ ] `docs/config.js`, `docs/demo-data.js`, `docs/script.js` and the page
+      scripts are directly inside `docs/`.
 - [ ] `docs/assets/vendor/chart.umd.min.js` loads (charts appear).
 - [ ] All navigation links use relative names such as `dashboard.html`.
 - [ ] GitHub Pages source is **main** + **/docs**.
-- [ ] Backend `/api/health` returns `"status": "ok"`.
-- [ ] `docs/config.js` contains the deployed HTTPS backend URL.
-- [ ] Login works from the GitHub Pages address.
+- [ ] `docs/config.js` keeps `DEMO_MODE: true` for the browser-only build.
+- [ ] Login works from the GitHub Pages address with `admin / admin123`.
 - [ ] Dashboard, student management, predictions and CSV download work.
 - [ ] No `.env`, `venv/`, `*.pyc` or `backend/.secret_key` is committed.
 
@@ -851,7 +859,7 @@ accounts, then change the demo passwords before making the project public.
 | Symptom | Cause and fix |
 |---|---|
 | Page loads but CSS/JS missing (404) | Publishing folder is wrong. Set it to `/docs`, and confirm the files are directly inside `docs/`. |
-| "Static preview mode" banner | `API_BASE_URL` is still empty. Set it to the deployed backend URL in `docs/config.js`. |
+| "Demo mode is switched off" banner | `DEMO_MODE` is `false` without a backend URL. Set `DEMO_MODE: true` in `docs/config.js`. |
 | "Cannot reach the backend" | Backend is asleep, crashed, or the URL is wrong. Open `/api/health` in a browser. Free Render services sleep after inactivity, so the first request can take ~30 seconds. |
 | Login fails with a CORS error | The backend must allow your Pages origin. This project uses `allow_origins=["*"]`; if you changed it, add `https://<your-username>.github.io`. |
 | Browser blocks the API (mixed content) | The Pages site is HTTPS, so the backend must also use HTTPS. Use the `https://` URL, not `http://`. |

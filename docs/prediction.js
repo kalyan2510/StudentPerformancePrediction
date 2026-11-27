@@ -328,10 +328,10 @@
     const metrics = (state.model && state.model.metrics) || {};
     const rmse = metrics.rmse ? Number(metrics.rmse) : null;
     resultModelLine.textContent =
-      (prediction.algorithm || "Regression model") +
+      (prediction.algorithm || "Demo formula") +
       " · v" +
-      (prediction.model_version || "1.0.0") +
-      (rmse ? " · typical error ±" + (1.96 * rmse).toFixed(1) + " marks" : "") +
+      (prediction.model_version || "demo-1.0.0") +
+      (rmse ? " · demo range ±" + (1.96 * rmse).toFixed(1) + " marks" : "") +
       " · estimate only";
   }
 
@@ -351,7 +351,7 @@
     const features = collectFeatures();
     if (!features) return;
 
-    SPP.setLoading(predictBtn, true, "Running model...");
+    SPP.setLoading(predictBtn, true, "Calculating...");
     try {
       const response = await SPP.api("/api/predict", {
         method: "POST",
@@ -559,7 +559,7 @@
       "</div>" +
       '<div class="result-disclaimer" style="margin-top:16px;">' +
       SPP.icon("info", 14) +
-      "<span>Machine learning estimate only. Not an official examination result.</span></div>";
+      "<span>Demo calculation only. Not machine learning and not an official examination result.</span></div>";
 
     detailModal.classList.add("open");
   }
@@ -672,25 +672,16 @@
     const trainedLine = document.getElementById("modelTrained");
     if (trainedLine) {
       trainedLine.textContent =
-        "Trained " +
-        SPP.formatDate(info.trained_at) +
-        " on " +
-        Number(info.dataset_rows || 0).toLocaleString("en-IN") +
-        " synthetic records. Test RMSE " +
-        (metrics.rmse !== undefined ? Number(metrics.rmse).toFixed(2) + " marks" : "—") +
-        ". The model uses five academic inputs.";
+        "Demo mode: marks are computed in your browser from five fixed weights, " +
+        "with no Python backend or machine-learning model involved. " +
+        "The displayed fit score and deviation are illustrative sample figures.";
     }
 
     const banner = document.getElementById("modelBannerText");
     if (banner) {
       banner.textContent =
-        "Predictions come from a trained " +
-        (info.algorithm || "Scikit-learn") +
-        " model (test R² " +
-        (metrics.r2 !== undefined ? Number(metrics.r2).toFixed(2) : "—") +
-        ", MAE " +
-        (metrics.mae !== undefined ? Number(metrics.mae).toFixed(2) : "—") +
-        " marks) and are estimates, not official results.";
+        "Demo mode: predictions use a transparent JavaScript calculation in this browser. " +
+        "They are not machine learning and not official examination results.";
     }
   }
 
