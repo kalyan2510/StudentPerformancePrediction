@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard · Student Performance Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M50 26 32 17 14 26l18 9 18-9Z' fill='white'/%3E%3Cpath d='M22 31v8c0 4 4.5 7 10 7s10-3 10-7v-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="app-body" data-page="dashboard">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Performance overview</span>
+            <h1 id="welcomeTitle">Welcome back</h1>
+            <p id="welcomeSubtitle">Here is how student performance is looking today.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-ghost" href="student.html" data-admin-only>
+              <span data-icon="users" data-icon-size="17"></span>
+              Manage students
+            </a>
+            <a class="btn btn-primary" href="prediction.html">
+              <span data-icon="sparkles" data-icon-size="17"></span>
+              New prediction
+            </a>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+          <article class="stat-card">
+            <div class="stat-icon icon-blue" data-icon="users"></div>
+            <div class="stat-body">
+              <span class="stat-label" id="statLabel1">Total students</span>
+              <div class="stat-value"><span id="statValue1">&mdash;</span><span class="unit" id="statUnit1"></span></div>
+              <span class="stat-meta" id="statMeta1">Registered records</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon icon-green" data-icon="trending"></div>
+            <div class="stat-body">
+              <span class="stat-label" id="statLabel2">Average marks</span>
+              <div class="stat-value"><span id="statValue2">&mdash;</span><span class="unit" id="statUnit2"></span></div>
+              <span class="stat-meta" id="statMeta2">Based on latest estimates</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon icon-amber" data-icon="percent"></div>
+            <div class="stat-body">
+              <span class="stat-label" id="statLabel3">Average attendance</span>
+              <div class="stat-value"><span id="statValue3">&mdash;</span><span class="unit" id="statUnit3"></span></div>
+              <span class="stat-meta" id="statMeta3">From latest predictions</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon icon-purple" data-icon="sparkles"></div>
+            <div class="stat-body">
+              <span class="stat-label" id="statLabel4">Predictions made</span>
+              <div class="stat-value"><span id="statValue4">&mdash;</span><span class="unit" id="statUnit4"></span></div>
+              <span class="stat-meta" id="statMeta4">Saved in prediction history</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <section class="card" data-admin-only>
+            <div class="card-head">
+              <div>
+                <h2>Department performance</h2>
+                <p>Average predicted marks compared with average attendance</p>
+              </div>
+              <span class="badge badge-blue">Latest estimates</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-box tall">
+                <canvas id="deptChart" aria-label="Department performance chart" role="img"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Performance mix</h2>
+                <p>Students grouped by predicted performance category</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-box tall">
+                <canvas id="categoryChart" aria-label="Performance category chart" role="img"></canvas>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-3-1">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Recent predictions</h2>
+                <p>The newest machine learning estimates</p>
+              </div>
+              <a class="btn btn-ghost btn-sm" href="prediction.html">
+                View history
+                <span data-icon="arrowRight" data-icon-size="15"></span>
+              </a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th class="hide-sm">Department</th>
+                    <th>Predicted</th>
+                    <th>Grade</th>
+                    <th class="hide-sm">Date</th>
+                  </tr>
+                </thead>
+                <tbody id="recentTableBody">
+                  <tr><td colspan="5"><div class="loading-overlay"><span class="spinner"></span> Loading predictions&hellip;</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card" data-admin-only>
+            <div class="card-head">
+              <div>
+                <h2>Top performers</h2>
+                <p>Highest predicted marks</p>
+              </div>
+              <span class="stat-icon icon-amber" data-icon="award" style="width:34px;height:34px;border-radius:10px;"></span>
+            </div>
+            <div id="topPerformers">
+              <div class="loading-overlay"><span class="spinner"></span> Loading&hellip;</div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2-even">
+          <section class="card" data-admin-only>
+            <div class="card-head">
+              <div>
+                <h2>Attendance vs predicted marks</h2>
+                <p>Each point represents one student's latest estimate</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-box">
+                <canvas id="scatterChart" aria-label="Attendance versus predicted marks chart" role="img"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Prediction trend</h2>
+                <p id="trendSubtitle">Average estimate over the last 7 days</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-box">
+                <canvas id="trendChart" aria-label="Prediction trend chart" role="img"></canvas>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/vendor/chart.umd.min.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

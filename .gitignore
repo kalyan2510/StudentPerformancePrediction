@@ -1,0 +1,12 @@
+# Local database and generated artefacts
+backend/student_prediction.db
+backend/student_prediction.db-journal
+backend/student_prediction.db-wal
+backend/student_prediction.db-shm
+backend/.secret_key
+backend/__pycache__/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
