@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Students · Student Performance Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M50 26 32 17 14 26l18 9 18-9Z' fill='white'/%3E%3Cpath d='M22 31v8c0 4 4.5 7 10 7s10-3 10-7v-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="app-body" data-page="student">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Student records</span>
+            <h1>Student management</h1>
+            <p>Register students, keep their details up to date and jump straight into a prediction.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-primary" type="button" id="addStudentBtn">
+              <span data-icon="userPlus" data-icon-size="17"></span>
+              Add student
+            </button>
+          </div>
+        </div>
+
+        <div class="info-banner">
+          <span data-icon="info" data-icon-size="16"></span>
+          <span>Deleting a student also removes all of their saved predictions. This cannot be undone.</span>
+        </div>
+
+        <section class="card">
+          <div class="table-toolbar">
+            <div class="search-box">
+              <span data-icon="search" data-icon-size="16"></span>
+              <input class="input" type="search" id="studentSearch" placeholder="Search by name, register number or email" aria-label="Search students">
+            </div>
+
+            <select class="select" id="filterDepartment" aria-label="Filter by department">
+              <option value="">All departments</option>
+            </select>
+
+            <select class="select" id="filterYear" aria-label="Filter by year">
+              <option value="">All years</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+            </select>
+
+            <select class="select" id="filterSection" aria-label="Filter by section">
+              <option value="">All sections</option>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+              <option value="D">Section D</option>
+            </select>
+
+            <button class="icon-btn" type="button" id="clearFilters" title="Clear filters" aria-label="Clear filters">
+              <span data-icon="refresh" data-icon-size="17"></span>
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Register no.</th>
+                  <th class="hide-sm">Department</th>
+                  <th>Year / Section</th>
+                  <th>Latest prediction</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsBody">
+                <tr><td colspan="6"><div class="loading-overlay"><span class="spinner"></span> Loading students&hellip;</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-footer">
+            <span class="range-text" id="rangeText">Loading&hellip;</span>
+            <div class="pagination" id="pagination"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / edit student modal -->
+  <div class="modal-backdrop" id="studentModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="studentModalTitle">Add student</h2>
+          <p>Enter the student's academic details.</p>
+        </div>
+        <button class="modal-close" type="button" id="studentModalClose" aria-label="Close">
+          <span data-icon="close" data-icon-size="16"></span>
+        </button>
+      </div>
+
+      <form id="studentForm" novalidate>
+        <div class="modal-body">
+          <div id="studentFormAlert" class="alert alert-error hidden" role="alert"></div>
+
+          <input type="hidden" id="studentId">
+
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="studentName">Full name</label>
+              <input class="input" type="text" id="studentName" placeholder="e.g. Aarav Sharma" maxlength="80" autocomplete="off">
+              <span class="field-error" data-error-for="name">Please enter the student's full name.</span>
+            </div>
+
+            <div class="field">
+              <label for="studentRegister">Register number</label>
+              <input class="input" type="text" id="studentRegister" placeholder="e.g. REG20230001" maxlength="30" autocomplete="off">
+              <span class="field-error" data-error-for="register_number">Enter a valid register number.</span>
+            </div>
+
+            <div class="field">
+              <label for="studentEmail">Email <span class="optional">optional</span></label>
+              <input class="input" type="email" id="studentEmail" placeholder="student@college.edu" maxlength="120" autocomplete="off">
+              <span class="field-error" data-error-for="email">Enter a valid email address.</span>
+            </div>
+
+            <div class="field">
+              <label for="studentDepartment">Department</label>
+              <select class="select" id="studentDepartment">
+                <option value="">Select department</option>
+              </select>
+              <span class="field-error" data-error-for="department">Please select a department.</span>
+            </div>
+
+            <div class="field">
+              <label for="studentYear">Year</label>
+              <select class="select" id="studentYear">
+                <option value="">Select year</option>
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3">Year 3</option>
+                <option value="4">Year 4</option>
+              </select>
+              <span class="field-error" data-error-for="year">Please select a year.</span>
+            </div>
+
+            <div class="field">
+              <label for="studentSection">Section</label>
+              <select class="select" id="studentSection">
+                <option value="">Select section</option>
+                <option value="A">Section A</option>
+                <option value="B">Section B</option>
+                <option value="C">Section C</option>
+                <option value="D">Section D</option>
+              </select>
+              <span class="field-error" data-error-for="section">Please select a section.</span>
+            </div>
+
+            <div class="field" style="justify-content:flex-end;">
+              <div class="field-hint" style="line-height:1.5;padding-bottom:4px;">
+                Register numbers are unique. A student can have many predictions over time.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button class="btn btn-ghost" type="button" id="studentCancelBtn">Cancel</button>
+          <button class="btn btn-primary" type="submit" id="studentSaveBtn">
+            <span data-icon="check" data-icon-size="16"></span>
+            Save student
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/script.js"></script>
+  <script src="js/students.js"></script>
+</body>
+</html>
